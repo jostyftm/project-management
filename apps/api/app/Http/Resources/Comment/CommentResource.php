@@ -22,7 +22,7 @@ class CommentResource extends JsonResource
                 'type' => $this->type ?? 'COMMENT',
                 'is_work_log' => (bool) ($this->is_work_log ?? false),
                 'content' => $this->content,
-                'attachments' => $this->attachments ?? [],
+                'attachments' => $this->resolvedAttachments(),
                 'mentioned_user_ids' => $this->mentioned_user_ids ?? [],
                 'created_at' => $this->created_at?->toIso8601String(),
                 'updated_at' => $this->updated_at?->toIso8601String(),

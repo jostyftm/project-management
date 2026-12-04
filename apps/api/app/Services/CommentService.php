@@ -114,11 +114,11 @@ class CommentService
                 'mentioned_user_ids' => $mentionedUserIds,
             ]);
 
-            // Generar URLs públicas/locales para adjuntos
+            // Guardar ruta relativa para adjuntos (la URL absoluta se resuelve por petición)
             if (! empty($attachments)) {
                 $updatedAttachments = [];
                 foreach ($comment->attachments as $index => $att) {
-                    $att['url'] = url("/api/v1/comments/{$comment->id}/attachments/{$index}");
+                    $att['url'] = "/api/v1/comments/{$comment->id}/attachments/{$index}";
                     $updatedAttachments[] = $att;
                 }
                 $comment->update(['attachments' => $updatedAttachments]);

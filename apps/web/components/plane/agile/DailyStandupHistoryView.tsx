@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { storage } from "@/lib/storage";
 import { ACCESS_TOKEN } from "@/config/constants";
+import { resolveApiAssetUrl } from "@/config/enviroments";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -448,10 +449,9 @@ export function DailyStandupHistoryView({ projectId }: DailyStandupHistoryViewPr
                                       {ev.attachments && ev.attachments.length > 0 && (
                                         <div className="flex items-center gap-2 flex-wrap">
                                           {ev.attachments.map((att: CommentAttachment, aIdx: number) => {
-                                            const token = storage.get(ACCESS_TOKEN);
-                                            const finalUrl = att.url?.includes("?")
-                                              ? `${att.url}&token=${token}`
-                                              : `${att.url}?token=${token}`;
+                                            const rawToken = storage.get(ACCESS_TOKEN);
+                                            const token = typeof rawToken === "string" ? rawToken : null;
+                                            const finalUrl = resolveApiAssetUrl(att.url, token);
                                             return (
                                               <a
                                                 key={aIdx}
