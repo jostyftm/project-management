@@ -404,7 +404,7 @@ class DailyStandupService
                     'evidences' => $evidenceComments->map(fn ($c) => [
                         'id' => (string) $c->id,
                         'preview' => Str::limit($c->content, 60),
-                        'attachments' => $c->attachments ?? [],
+                        'attachments' => $c->resolvedAttachments(),
                     ])->values()->all(),
                     'deliverables' => $userDayDeliverables->map(fn ($d) => [
                         'id' => (string) $d->id,

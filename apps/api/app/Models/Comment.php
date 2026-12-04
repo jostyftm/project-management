@@ -49,4 +49,33 @@ class Comment extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+    /**
+     * Devuelve los adjuntos con URLs internas resueltas dinámicamente según el origen de la petición.
+     */
+    public function resolvedAttachments(): array
+    {
+        $attachments = $this->attachments ?? [];
+        if (empty($attachments)) {
+            return [];
+        }
+
+        $resolved = [];
+        foreach ($attachments as $index => $att) {
+            if (! is_array($att)) {
+                continue;
+            }
+
+            $isInternal = ! empty($att['file_path'])
+                || (! empty($att['url']) && str_contains((string) $att['url'], '/api/v1/comments/'));
+
+            if ($isInternal) {
+                $att['url'] = url("/api/v1/comments/{$this->id}/attachments/{$index}");
+            }
+
+            $resolved[] = $att;
+        }
+
+        return $resolved;
+    }
 }

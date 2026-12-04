@@ -5,6 +5,7 @@ use App\Mail\CycleCompletedMail;
 use App\Mail\UserMentionedMail;
 use App\Mail\WorkItemAssignedMail;
 use App\Mail\WorkItemStatusChangedMail;
+use App\Models\Comment;
 use App\Models\Cycle;
 use App\Models\Page;
 use App\Models\Project;
@@ -14,7 +15,10 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WorkItem;
 use App\Models\Workspace;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 beforeEach(function () {
     $this->user = User::factory()->create(['name' => 'Alice']);
@@ -428,4 +432,51 @@ test('it enqueues SendNotificationEmailJob when cycle is completed', function ()
         'recipient_id' => $this->otherUser->id,
         'type' => 'CYCLE_COMPLETED',
     ]);
+});
+
+test('it resolves comment attachment URLs with forwarded host port and fixes legacy stale URLs', function () {
+    URL::forceRootUrl(null);
+    config()->set('filesystems.default', 'local');
+    Storage::fake('local');
+
+    $token = $this->user->createToken('evidence-token')->plainTextToken;
+
+    $response = $this->withHeaders([
+        'Authorization' => "Bearer {$token}",
+        'X-Workspace-Id' => (string) $this->workspace->id,
+        'Host' => '172.16.30.57:9600',
+        'X-Forwarded-Host' => '172.16.30.57:9600',
+    ])->post('/api/v1/comments', [
+        'work_item_id' => $this->workItem->id,
+        'content' => 'Evidencia adjunta en entorno productivo',
+        'caption' => 'Captura de pantalla de evidencia',
+        'attachment' => UploadedFile::fake()->image('evidence.png', 100, 100),
+    ]);
+
+    $response->assertCreated();
+    $commentId = $response->json('data.id');
+
+    expect($response->json('data.attributes.attachments.0.url'))
+        ->toBe("http://172.16.30.57:9600/api/v1/comments/{$commentId}/attachments/0");
+
+    // En BD debe persistirse ruta relativa para evitar acoplamiento a un origen/puerto fijo
+    $comment = Comment::findOrFail($commentId);
+    expect($comment->attachments[0]['url'])
+        ->toBe("/api/v1/comments/{$commentId}/attachments/0");
+
+    // Simular registro legado con URL absoluta sin puerto almacenada en BD
+    $legacyAttachments = $comment->attachments;
+    $legacyAttachments[0]['url'] = "http://172.16.30.57/api/v1/comments/{$commentId}/attachments/0";
+    $comment->update(['attachments' => $legacyAttachments]);
+
+    $listResponse = $this->withHeaders([
+        'Authorization' => "Bearer {$token}",
+        'X-Workspace-Id' => (string) $this->workspace->id,
+        'Host' => '172.16.30.57:9600',
+        'X-Forwarded-Host' => '172.16.30.57:9600',
+    ])->getJson("/api/v1/work-items/{$this->workItem->id}/comments");
+
+    $listResponse->assertOk();
+    expect($listResponse->json('data.0.attributes.attachments.0.url'))
+        ->toBe("http://172.16.30.57:9600/api/v1/comments/{$commentId}/attachments/0");
 });

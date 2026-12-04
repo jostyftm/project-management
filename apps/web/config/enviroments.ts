@@ -15,3 +15,32 @@ export const API_URL = (service: string, version: string) => {
 };
 
 export const API_BASE_URL = `${WEB_URL}/api/v1`;
+
+/**
+ * Normalizes internal API asset URLs (e.g. attachments) to the configured WEB_URL
+ * (same-origin relative path in production) and appends the auth token query param if needed.
+ */
+export function resolveApiAssetUrl(rawUrl?: string | null, token?: string | null): string {
+  if (!rawUrl) return "";
+
+  let baseUrl = rawUrl;
+  if (rawUrl.startsWith("/api/")) {
+    baseUrl = `${WEB_URL}${rawUrl}`;
+  } else {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.pathname.startsWith("/api/")) {
+        baseUrl = `${WEB_URL}${parsed.pathname}${parsed.search}`;
+      }
+    } catch {
+      baseUrl = rawUrl;
+    }
+  }
+
+  if (token && !baseUrl.includes("token=")) {
+    const separator = baseUrl.includes("?") ? "&" : "?";
+    baseUrl = `${baseUrl}${separator}token=${encodeURIComponent(token)}`;
+  }
+
+  return baseUrl;
+}

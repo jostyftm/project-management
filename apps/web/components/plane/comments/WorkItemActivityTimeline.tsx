@@ -8,6 +8,7 @@ import { projectMemberService, ProjectMemberUser } from "@/services/plane/projec
 import { useAuth } from "@/hooks/use-auth";
 import { storage } from "@/lib/storage";
 import { ACCESS_TOKEN } from "@/config/constants";
+import { resolveApiAssetUrl } from "@/config/enviroments";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -533,10 +534,9 @@ export function WorkItemActivityTimeline({
                 {comment.attachments && comment.attachments.length > 0 && (
                   <div className="pl-8 pt-2 flex flex-wrap gap-2">
                     {comment.attachments.map((att, attIdx) => {
-                      const token = storage.get(ACCESS_TOKEN);
-                      const finalUrl = att.url?.includes("?")
-                        ? `${att.url}&token=${token}`
-                        : `${att.url}?token=${token}`;
+                      const rawToken = storage.get(ACCESS_TOKEN);
+                      const token = typeof rawToken === "string" ? rawToken : null;
+                      const finalUrl = resolveApiAssetUrl(att.url, token);
                       return (
                         <div
                           key={attIdx}
