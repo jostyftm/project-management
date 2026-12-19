@@ -169,18 +169,28 @@ class ProjectKpiService
     /**
      * Historial de velocidad (Velocity) a lo largo de los ciclos (Sprints).
      */
-    public function getVelocityTrend(Project $project, int $limitCycles = 6): array
+    public function getVelocityTrend(Project $project, ?int $limitCycles = 6, bool $completedOnly = false): array
     {
-        $cacheKey = "project_{$project->id}_velocity_trend_{$limitCycles}";
+        $cacheKey = "project_{$project->id}_velocity_trend_".($limitCycles ?? 'all').($completedOnly ? '_completed' : '');
 
-        return Cache::remember($cacheKey, 300, function () use ($project, $limitCycles) {
-            $cycles = Cycle::query()
+        return Cache::remember($cacheKey, 300, function () use ($project, $limitCycles, $completedOnly) {
+            $query = Cycle::query()
                 ->where('project_id', $project->id)
-                ->whereIn('status', ['COMPLETED', 'CURRENT'])
-                ->orderBy('start_date')
-                ->limit($limitCycles)
-                ->with(['workItems.state'])
-                ->get();
+                ->whereIn('status', $completedOnly ? ['COMPLETED'] : ['COMPLETED', 'CURRENT'])
+                ->with(['workItems.state']);
+
+            if ($limitCycles !== null) {
+                $cycles = $query
+                    ->orderByDesc('start_date')
+                    ->limit($limitCycles)
+                    ->get()
+                    ->reverse()
+                    ->values();
+            } else {
+                $cycles = $query
+                    ->orderBy('start_date')
+                    ->get();
+            }
 
             $trend = [];
             foreach ($cycles as $cycle) {

@@ -28,12 +28,12 @@ export const projectAnalyticsService = {
 
   getVelocityTrend: async (
     projectId: string | number,
-    limit: number = 6
+    limit?: number
   ): Promise<VelocityTrendCycle[]> => {
     const res = await httpRequestService<ApiResponse<VelocityTrendCycle[]>>({
       url: `${API_BASE_URL}/projects/${projectId}/analytics/velocity`,
       method: "GET",
-      params: { limit },
+      params: limit ? { limit } : undefined,
     });
     return res.data;
   },
