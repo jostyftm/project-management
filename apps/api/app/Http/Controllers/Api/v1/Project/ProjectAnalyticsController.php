@@ -33,8 +33,8 @@ class ProjectAnalyticsController extends Controller
      */
     public function velocity(Request $request, Project $project): JsonResponse
     {
-        $limit = min(max((int) $request->input('limit', 6), 2), 20);
-        $data = $this->kpiService->getVelocityTrend($project, $limit);
+        $limit = $request->filled('limit') ? min(max((int) $request->input('limit'), 2), 50) : null;
+        $data = $this->kpiService->getVelocityTrend($project, $limit, true);
 
         return response()->json([
             'data' => $data,

@@ -69,7 +69,7 @@ export default function ProjectAnalyticsPage() {
 
     // 2. Velocity Trend (Carga individual)
     projectAnalyticsService
-      .getVelocityTrend(projectId, 6)
+      .getVelocityTrend(projectId)
       .then(setVelocityTrend)
       .catch((err) => console.error("Error loading velocity trend:", err))
       .finally(() => setIsVelocityLoading(false));

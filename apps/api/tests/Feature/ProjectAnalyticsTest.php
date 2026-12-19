@@ -221,6 +221,40 @@ test('it retrieves cycle velocity trend', function () {
     expect($cyclesData[0]['completed_points'])->toEqual(13);
 });
 
+test('it retrieves all completed cycles in chronological order and excludes current cycle', function () {
+    for ($i = 1; $i <= 8; $i++) {
+        Cycle::create([
+            'workspace_id' => $this->workspace->id,
+            'project_id' => $this->project->id,
+            'name' => "Sprint {$i}",
+            'status' => 'COMPLETED',
+            'start_date' => Carbon::now()->subDays(14 * (9 - $i)),
+            'end_date' => Carbon::now()->subDays(14 * (9 - $i) - 13),
+        ]);
+    }
+
+    Cycle::create([
+        'workspace_id' => $this->workspace->id,
+        'project_id' => $this->project->id,
+        'name' => 'Sprint Active',
+        'status' => 'CURRENT',
+        'start_date' => Carbon::now()->subDays(3),
+        'end_date' => Carbon::now()->addDays(11),
+    ]);
+
+    $response = $this->actingAs($this->user)
+        ->withHeader('X-Workspace-Id', $this->workspace->id)
+        ->getJson("/api/v1/projects/{$this->project->id}/analytics/velocity");
+
+    $response->assertStatus(200);
+
+    $cyclesData = $response->json('data');
+    expect(count($cyclesData))->toBe(8);
+    expect(collect($cyclesData)->every(fn ($c) => $c['status'] === 'COMPLETED'))->toBeTrue();
+    expect($cyclesData[0]['cycle_name'])->toBe('Sprint 1');
+    expect($cyclesData[7]['cycle_name'])->toBe('Sprint 8');
+});
+
 test('it calculates cycle time distribution and percentiles', function () {
     WorkItem::create([
         'workspace_id' => $this->workspace->id,
