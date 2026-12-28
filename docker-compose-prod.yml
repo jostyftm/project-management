@@ -19,30 +19,30 @@ services:
       timeout: 5s
       retries: 5
 
-  redis_prod:
-    image: "redis:7-alpine"
-    container_name: plane_redis_prod
-    restart: always
-    command:
-      [
-        "redis-server",
-        "--appendonly",
-        "yes",
-        "--requirepass",
-        "${REDIS_PASSWORD:-secret_password}",
-      ]
-    env_file:
-      - .env
-    volumes:
-      - "redis_prod_data:/data"
-    networks:
-      - plane_clone-network
-    healthcheck:
-      test:
-        ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-secret_password}", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+  # redis_prod:
+  #   image: "redis:7-alpine"
+  #   container_name: plane_redis_prod
+  #   restart: always
+  #   command:
+  #     [
+  #       "redis-server",
+  #       "--appendonly",
+  #       "yes",
+  #       "--requirepass",
+  #       "${REDIS_PASSWORD:-secret_password}",
+  #     ]
+  #   env_file:
+  #     - .env
+  #   volumes:
+  #     - "redis_prod_data:/data"
+  #   networks:
+  #     - plane_clone-network
+  #   healthcheck:
+  #     test:
+  #       ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-secret_password}", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
 
   rustfs_prod:
     image: "rustfs/rustfs:latest"
@@ -84,8 +84,8 @@ services:
     depends_on:
       postgres_prod:
         condition: service_healthy
-      redis_prod:
-        condition: service_healthy
+      # redis_prod:
+      #   condition: service_healthy
       rustfs_prod:
         condition: service_healthy
 
@@ -126,5 +126,5 @@ networks:
 
 volumes:
   postgres_prod_data:
-  redis_prod_data:
+  # redis_prod_data:
   rustfs_prod_data:
